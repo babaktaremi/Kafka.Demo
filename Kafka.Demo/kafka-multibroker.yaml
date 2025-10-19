@@ -63,6 +63,25 @@ services:
       - kafka-data:/bitnami/kafka3
     networks:
       - kafka_network
+  
+  schema-registry:
+    image: confluentinc/cp-schema-registry:7.6.0
+    container_name: schema-registry
+    ports:
+      - "8081:8081"
+    environment:
+      # Schema Registry configuration
+      SCHEMA_REGISTRY_HOST_NAME: schema-registry
+      SCHEMA_REGISTRY_LISTENERS: http://0.0.0.0:8081
+      # Connect to the Kafka cluster (use internal PLAINTEXT listeners)
+      SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: kafka-1:9090,kafka-2:9090,kafka-3:9090
+      SCHEMA_REGISTRY_DEBUG: 'true'
+    depends_on:
+      - kafka-1
+      - kafka-2
+      - kafka-3
+    networks:
+      - kafka_network
 
 
   KafkaWebUiService:
@@ -77,6 +96,8 @@ services:
       - DYNAMIC_CONFIG_ENABLED=true
       - KAFKA_CLUSTERS_0_AUDIT_TOPICAUDITENABLED=true
       - KAFKA_CLUSTERS_0_AUDIT_CONSOLEAUDITENABLED=true
+      - SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS=kafka-1:9090,kafka-2:9090,kafka-3:9090
+      - SCHEMA_REGISTRY_DEBUG=true
       #- KAFKA_CLUSTERS_0_METRICS_PORT=9999
     networks:
       - kafka_network

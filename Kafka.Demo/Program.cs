@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Confluent.Kafka;
 using Kafka.Demo;
 using KafkaFlow;
@@ -17,11 +18,15 @@ builder.Services.AddKafka(configurationBuilder =>
     {
         cluster.WithName("DemoCluster");
         cluster.WithBrokers(["localhost:9092","localhost:9094","localhost:9096"]);
+        cluster.WithSchemaRegistry(config =>
+        {
+            config.Url = "http://localhost:8081";
+        });
         cluster.CreateTopicIfNotExists("demo-topic",3,3);
         cluster.AddConsumer(consumerConfig =>
         {
             consumerConfig.WithName("DemoConsumer");
-            consumerConfig.WithGroupId("demo-consumer-group-2");
+            consumerConfig.WithGroupId("demo-consumer-group");
             consumerConfig.Topic("demo-topic");
             consumerConfig.WithAutoCommitIntervalMs(1000);
             consumerConfig.WithBufferSize(10);
@@ -29,7 +34,7 @@ builder.Services.AddKafka(configurationBuilder =>
             consumerConfig.WithAutoOffsetReset(AutoOffsetReset.Earliest);
             consumerConfig.AddMiddlewares(middlewareConfigurationBuilder =>
             {
-                middlewareConfigurationBuilder.AddDeserializer<JsonCoreDeserializer>();
+                middlewareConfigurationBuilder.AddSchemaRegistryJsonSerializer<UserLoggedInEventModel>();
                 middlewareConfigurationBuilder.AddTypedHandlers(handlerConfigurationBuilder =>
                 {
                     handlerConfigurationBuilder.AddHandler<UserLoggedInMessageHandler>();
@@ -49,7 +54,7 @@ builder.Services.AddKafka(configurationBuilder =>
 
             producerConfigurationBuilder.AddMiddlewares(middlewareConfigurationBuilder =>
             {
-                middlewareConfigurationBuilder.AddSerializer<JsonCoreSerializer>();
+                middlewareConfigurationBuilder.AddSchemaRegistryJsonSerializer<UserLoggedInMessageHandler>();
             });
         });
     }));
